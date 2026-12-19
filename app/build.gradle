@@ -7,15 +7,15 @@ plugins {
 def ksFile = System.getenv('KEYSTORE_FILE')
 
 android {
-    namespace 'ru.iqwanoino.music'
+    namespace 'ru.iqwanoino.delucy'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'ru.iqwanoino.music'
-        minSdk 21
+        applicationId 'ru.iqwanoino.delucy'
+        minSdk 26
         targetSdk 34
-        versionCode 65
-        versionName '0.65'
+        versionCode 66
+        versionName '0.66'
         // Satu APK universal: tanpa splits dan tanpa abiFilters (tidak ada kode native)
     }
 
@@ -47,7 +47,7 @@ android {
         }
     }
 
-    // Desugaring: API Java 8 (java.util.function, Map.getOrDefault, dll) untuk minSdk 21
+    // Desugaring: API Java 8 (java.util.function, Map.getOrDefault, dll) untuk minSdk 26
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_11
