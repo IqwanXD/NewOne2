@@ -12,9 +12,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** HTTP untuk NewPipeExtractor. Memakai HttpURLConnection, tanpa OkHttp dan tanpa AndroidX. */
+/**
+ * HTTP untuk NewPipeExtractor. Memakai HttpURLConnection, tanpa OkHttp dan tanpa AndroidX.
+ * Menyimpan cookie YouTube (Set-Cookie) selama proses hidup dan mengirimkannya lagi. Tanpa cookie,
+ * YouTube bisa menyajikan halaman persetujuan (consent) alih-alih halaman video/hasil, dan
+ * ekstraktor gagal mengurainya.
+ */
 final class NewPipeDownloader extends Downloader {
 
     /**
@@ -25,8 +32,16 @@ final class NewPipeDownloader extends Downloader {
      */
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0";
 
+    /** Cookie YouTube. SOCS=CAI menandai persetujuan cookie sudah diberikan. */
+    private static final Map<String, String> COOKIES = new ConcurrentHashMap<>();
+
+    static {
+        COOKIES.put("SOCS", "CAI");
+    }
+
     @Override
     public Response execute(Request request) throws IOException, ReCaptchaException {
+        boolean yt = isYouTube(request.url());
         HttpURLConnection c = (HttpURLConnection) new URL(request.url()).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
@@ -49,6 +64,12 @@ final class NewPipeDownloader extends Downloader {
             }
         }
 
+        if (yt && !COOKIES.isEmpty()) {
+            String jar = cookieHeader();
+            String existing = c.getRequestProperty("Cookie");
+            c.setRequestProperty("Cookie", existing == null || existing.isEmpty() ? jar : existing + "; " + jar);
+        }
+
         byte[] data = request.dataToSend();
         if (data != null) {
             c.setDoOutput(true);
@@ -69,12 +90,45 @@ final class NewPipeDownloader extends Downloader {
 
             Map<String, List<String>> rh = new HashMap<>();
             for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet()) {
-                if (e.getKey() != null) rh.put(e.getKey(), e.getValue());
+                if (e.getKey() == null) continue;
+                rh.put(e.getKey(), e.getValue());
+                if (yt && "Set-Cookie".equalsIgnoreCase(e.getKey()) && e.getValue() != null) {
+                    for (String sc : e.getValue()) storeCookie(sc);
+                }
             }
             String msg = c.getResponseMessage();
             return new Response(code, msg == null ? "" : msg, rh, body, c.getURL().toString());
         } finally {
             c.disconnect();
         }
+    }
+
+    private static boolean isYouTube(String url) {
+        if (url == null) return false;
+        String u = url.toLowerCase(Locale.ROOT);
+        return u.contains("youtube.com") || u.contains("youtubei.googleapis.com");
+    }
+
+    private static String cookieHeader() {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : COOKIES.entrySet()) {
+            if (b.length() > 0) b.append("; ");
+            b.append(e.getKey()).append('=').append(e.getValue());
+        }
+        return b.toString();
+    }
+
+    /** Ambil pasangan nama=nilai dari satu header Set-Cookie. Nilai kosong berarti cookie dihapus. */
+    private static void storeCookie(String setCookie) {
+        if (setCookie == null) return;
+        int semi = setCookie.indexOf(';');
+        String pair = semi < 0 ? setCookie : setCookie.substring(0, semi);
+        int eq = pair.indexOf('=');
+        if (eq <= 0) return;
+        String name = pair.substring(0, eq).trim();
+        String value = pair.substring(eq + 1).trim();
+        if (name.isEmpty()) return;
+        if (value.isEmpty()) COOKIES.remove(name);
+        else COOKIES.put(name, value);
     }
 }

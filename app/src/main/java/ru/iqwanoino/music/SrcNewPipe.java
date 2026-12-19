@@ -34,8 +34,16 @@ final class SrcNewPipe implements Online.Source {
         return NewPipeBackend.search(svc, q, filters, youtube, id);
     }
 
+    /** Tampilan awal: tangga lagu YouTube Music (hanya sumber YouTube Music). */
     @Override
     public List<Library.Song> trending(int page) {
+        if (youtube) {
+            try {
+                return YtInnerTube.trending(page);
+            } catch (Exception e) {
+                android.util.Log.w("SrcNewPipe", "trending YouTube Music gagal: " + e);
+            }
+        }
         return new ArrayList<>();
     }
 

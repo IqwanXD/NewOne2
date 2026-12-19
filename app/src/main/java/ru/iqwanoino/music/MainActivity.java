@@ -730,7 +730,7 @@ public class MainActivity extends Activity {
         } else if (onlineResults.isEmpty()) {
             subtitle.setText("Online");
             updateEmpty(onlineError != null ? onlineError + ".\nTarik ke bawah untuk mencoba lagi."
-                    : query.isEmpty() ? "Ketik judul atau artis untuk mencari lagu online."
+                    : query.isEmpty() ? "Populer belum termuat.\nTarik ke bawah untuk mencoba lagi."
                     : "Lagu tidak ditemukan.");
         } else {
             subtitle.setText((query.isEmpty() ? "Populer · " : "") + visible.size() + " lagu online"

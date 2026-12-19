@@ -14,8 +14,9 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * Tab Beranda: sapaan, streak, cepat putar (2 kolom), lanjutkan (carousel), dan andalanmu (3 kolom).
- * Isinya diambil dari riwayat putar; kalau belum ada riwayat, memakai daftar lagu di perangkat.
+ * Tab Beranda: sapaan, streak, lagu dari riwayat putar, dan musik online populer.
+ * Tanpa riwayat, Beranda langsung menampilkan tangga lagu online. Lagu perangkat hanya cadangan
+ * bila musik online tidak bisa dimuat (mis. tidak ada internet).
  */
 final class HomePage extends ScrollView {
 
@@ -26,6 +27,13 @@ final class HomePage extends ScrollView {
     private final Activity act;
     private final Player player;
     private final LinearLayout col;
+
+    /** Tangga lagu online (tampilan awal). Diisi bertahap dari Online.fetch. */
+    private final List<Library.Song> online = new ArrayList<>();
+    private boolean onlineLoading;
+    private boolean onlineReady;      // sudah ada hasil; tidak perlu dimuat ulang tiap tab dibuka
+    private String onlineErr;
+    private int loadSeq;              // membuang callback dari pemuatan yang sudah digantikan
 
     HomePage(Activity a, Player p) {
         super(a);
@@ -38,25 +46,79 @@ final class HomePage extends ScrollView {
     }
 
     void refresh() {
+        if (!onlineReady && !onlineLoading) loadOnline();
+        build();
+    }
+
+    // ------------------------------------------------------------ musik online
+
+    /** Tangga lagu online: Online.fetch dengan kata kunci kosong = populer. Callback di main thread. */
+    private void loadOnline() {
+        final int seq = ++loadSeq;
+        onlineLoading = true;
+        onlineErr = null;
+        Online.fetch(act, "", 0, false, (songs, err, done) -> {
+            if (seq != loadSeq) return;
+            if (songs != null && !songs.isEmpty()) {
+                online.clear();
+                online.addAll(songs);
+                onlineReady = true;
+            }
+            if (done) {
+                onlineLoading = false;
+                if (online.isEmpty()) onlineErr = err == null ? "Musik online belum tersedia" : err;
+            }
+            build();
+        });
+    }
+
+    // ------------------------------------------------------------ susunan halaman
+
+    private void build() {
         col.removeAllViews();
         col.setPadding(0, Ui.insetTop + Ui.dp(16), 0, Ui.dp(140));
 
         List<Library.Song> recent = recentSongs(16);
-        if (recent.isEmpty()) recent = fallbackSongs(16);
 
         col.addView(Ui.text(act, greeting(), 28, Theme.ON, true), Ui.lp(-2, -2, Ui.dp(20), 0, Ui.dp(20), Ui.dp(14)));
         col.addView(streakCard(), Ui.lp(-1, -2, Ui.dp(20), 0, Ui.dp(20), 0));
 
         if (recent.isEmpty()) {
-            TextView empty = Ui.text(act, "Belum ada lagu. Buka tab Pustaka untuk memuat musik.", 15, Theme.ON_VAR, false);
-            empty.setPadding(Ui.dp(20), Ui.dp(32), Ui.dp(20), 0);
-            col.addView(empty, Ui.lp(-1, -2));
+            onlineHome();
             return;
         }
 
-        // Cepat putar: enam lagu terakhir, dua kolom
-        col.addView(section("Cepat putar"), Ui.lp(-1, -2));
-        List<Library.Song> picks = new ArrayList<>(recent.subList(0, Math.min(6, recent.size())));
+        songSections(recent, "Cepat putar", "Lanjutkan", "Andalanmu");
+        if (!online.isEmpty()) carousel(online, "Populer online");
+    }
+
+    /** Beranda tanpa riwayat: musik online. Bila gagal, lagu perangkat sebagai cadangan. */
+    private void onlineHome() {
+        if (!online.isEmpty()) {
+            songSections(online, "Lagi populer", "Sedang ramai", "Lebih banyak");
+            return;
+        }
+        if (onlineLoading) {
+            TextView t = Ui.text(act, "Memuat musik online…", 15, Theme.ON_VAR, false);
+            t.setPadding(Ui.dp(20), Ui.dp(32), Ui.dp(20), 0);
+            col.addView(t, Ui.lp(-1, -2));
+            return;
+        }
+        TextView msg = Ui.text(act, (onlineErr != null ? onlineErr : "Musik online belum tersedia")
+                + ".\nKetuk untuk mencoba lagi.", 15, Theme.ON_VAR, false);
+        msg.setPadding(Ui.dp(20), Ui.dp(32), Ui.dp(20), 0);
+        msg.setOnClickListener(v -> loadOnline());
+        col.addView(msg, Ui.lp(-1, -2));
+
+        List<Library.Song> local = fallbackSongs(16);
+        if (!local.isEmpty()) songSections(local, "Dari perangkat", "Lagu kamu", "Lainnya");
+    }
+
+    /** Tiga bagian lagu: cepat putar (2 kolom), carousel, dan grid tiga kolom. */
+    private void songSections(List<Library.Song> list, String quickT, String carouselT, String gridT) {
+        // Cepat putar: enam lagu pertama, dua kolom
+        col.addView(section(quickT), Ui.lp(-1, -2));
+        List<Library.Song> picks = new ArrayList<>(list.subList(0, Math.min(6, list.size())));
         LinearLayout grid = new LinearLayout(act);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
@@ -77,33 +139,24 @@ final class HomePage extends ScrollView {
         }
         col.addView(grid, Ui.lp(-1, -2));
 
-        // Lanjutkan: carousel kartu besar
-        col.addView(section("Lanjutkan"), Ui.lp(-1, -2));
-        HorizontalScrollView hs = new HorizontalScrollView(act);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(act);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(Ui.dp(20), 0, Ui.dp(8), 0);
-        for (int i = 0; i < Math.min(12, recent.size()); i++) {
-            row.addView(bigCard(recent, i), Ui.lp(Ui.dp(148), -2, 0, 0, Ui.dp(12), 0));
-        }
-        hs.addView(row);
-        col.addView(hs, Ui.lp(-1, -2));
+        // Carousel kartu besar
+        carousel(list, carouselT);
 
-        // Andalanmu: grid tiga kolom dari lagu berikutnya
-        List<Library.Song> more = recent.size() > 6 ? recent.subList(6, recent.size()) : recent;
+        // Grid tiga kolom dari lagu berikutnya
+        List<Library.Song> more = list.size() > 6 ? list.subList(6, list.size()) : list;
         if (!more.isEmpty()) {
-            col.addView(section("Andalanmu"), Ui.lp(-1, -2));
+            col.addView(section(gridT), Ui.lp(-1, -2));
             int tile = (act.getResources().getDisplayMetrics().widthPixels - Ui.dp(40) - Ui.dp(24)) / 3;
             LinearLayout g = new LinearLayout(act);
             g.setOrientation(LinearLayout.VERTICAL);
             g.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
-            for (int r = 0; r < Math.min(9, more.size()); r += 3) {
+            int max = Math.min(9, more.size());
+            for (int r = 0; r < max; r += 3) {
                 LinearLayout gr = new LinearLayout(act);
                 gr.setOrientation(LinearLayout.HORIZONTAL);
                 for (int k = 0; k < 3; k++) {
                     int i = r + k;
-                    if (i < Math.min(9, more.size())) {
+                    if (i < max) {
                         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tile, -2);
                         lp.rightMargin = k < 2 ? Ui.dp(12) : 0;
                         gr.addView(tileCard(more, i, tile), lp);
@@ -115,6 +168,20 @@ final class HomePage extends ScrollView {
             }
             col.addView(g, Ui.lp(-1, -2));
         }
+    }
+
+    private void carousel(List<Library.Song> list, String title) {
+        col.addView(section(title), Ui.lp(-1, -2));
+        HorizontalScrollView hs = new HorizontalScrollView(act);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(act);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(Ui.dp(20), 0, Ui.dp(8), 0);
+        for (int i = 0; i < Math.min(12, list.size()); i++) {
+            row.addView(bigCard(list, i), Ui.lp(Ui.dp(148), -2, 0, 0, Ui.dp(12), 0));
+        }
+        hs.addView(row);
+        col.addView(hs, Ui.lp(-1, -2));
     }
 
     // ------------------------------------------------------------ bagian

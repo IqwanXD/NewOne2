@@ -274,6 +274,126 @@ final class YtInnerTube {
         return pick == null ? null : pick + "&cpn=" + cpn;
     }
 
+    // ------------------------------------------------------------ tampilan awal (YouTube Music)
+
+    /** Versi klien WEB_REMIX. Perbarui bila YouTube Music mulai menolak permintaan. */
+    private static final String REMIX_VERSION = "1.20261201.01.00";
+    private static final String MUSIC_BASE = "https://music.youtube.com/youtubei/v1/";
+
+    /** Tangga lagu teratas YouTube Music (browse FEmusic_charts). Tanpa halaman lanjutan. */
+    static List<Library.Song> trending(int page) throws Exception {
+        List<Library.Song> out = new ArrayList<>();
+        if (page > 0) return out;
+        JSONObject client = new JSONObject()
+                .put("clientName", "WEB_REMIX").put("clientVersion", REMIX_VERSION)
+                .put("hl", "id").put("gl", "ID");
+        JSONObject body = new JSONObject()
+                .put("context", new JSONObject().put("client", client))
+                .put("browseId", "FEmusic_charts");
+        walkMusicItems(postMusic("browse", body, 8000), out, 0);
+        return out;
+    }
+
+    private static void walkMusicItems(Object node, List<Library.Song> out, int depth) {
+        if (depth > 40 || out.size() >= 30) return;
+        if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node;
+            JSONObject item = o.optJSONObject("musicResponsiveListItemRenderer");
+            if (item != null) {
+                Library.Song s = parseMusicItem(item);
+                if (s != null) out.add(s);
+                return;
+            }
+            Iterator<String> keys = o.keys();
+            while (keys.hasNext()) walkMusicItems(o.opt(keys.next()), out, depth + 1);
+        } else if (node instanceof JSONArray) {
+            JSONArray a = (JSONArray) node;
+            for (int i = 0; i < a.length(); i++) walkMusicItems(a.opt(i), out, depth + 1);
+        }
+    }
+
+    private static Library.Song parseMusicItem(JSONObject m) {
+        JSONObject pid = m.optJSONObject("playlistItemData");
+        String id = pid == null ? "" : pid.optString("videoId", "");
+        if (id.isEmpty()) id = findVideoId(m, 0);
+        if (id.isEmpty()) return null;
+        JSONArray cols = m.optJSONArray("flexColumns");
+        if (cols == null || cols.length() == 0) return null;
+        String title = flexText(cols, 0);
+        if (title.isEmpty()) return null;
+        String artist = flexText(cols, 1);
+        int dot = artist.indexOf(" \u2022 ");
+        if (dot > 0) artist = artist.substring(0, dot);
+        if (artist.endsWith(" - Topic")) artist = artist.substring(0, artist.length() - 8);
+
+        int dur = -1;
+        JSONArray fixed = m.optJSONArray("fixedColumns");
+        if (fixed != null && fixed.length() > 0) {
+            JSONObject f = fixed.optJSONObject(0);
+            JSONObject fr = f == null ? null : f.optJSONObject("musicResponsiveListItemFixedColumnRenderer");
+            dur = parseDuration(text(fr == null ? null : fr.optJSONObject("text")));
+        }
+
+        JSONObject th = m.optJSONObject("thumbnail");
+        JSONObject mtr = th == null ? null : th.optJSONObject("musicThumbnailRenderer");
+        String art = bestThumb(mtr == null ? null : mtr.optJSONObject("thumbnail"));
+        if (art.isEmpty()) art = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+        // Tangga lagu kadang tidak menyertakan durasi; lagu tetap ditampilkan dengan durasi 0
+        return Library.Song.online(Library.SRC_YTMUSIC, id, title, artist, Math.max(dur, 0) * 1000, art);
+    }
+
+    private static String flexText(JSONArray cols, int i) {
+        if (i >= cols.length()) return "";
+        JSONObject c = cols.optJSONObject(i);
+        JSONObject r = c == null ? null : c.optJSONObject("musicResponsiveListItemFlexColumnRenderer");
+        return r == null ? "" : text(r.optJSONObject("text"));
+    }
+
+    private static String findVideoId(Object node, int depth) {
+        if (depth > 12) return "";
+        if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node;
+            String v = o.optString("videoId", "");
+            if (!v.isEmpty()) return v;
+            Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String found = findVideoId(o.opt(keys.next()), depth + 1);
+                if (!found.isEmpty()) return found;
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray a = (JSONArray) node;
+            for (int i = 0; i < a.length(); i++) {
+                String found = findVideoId(a.opt(i), depth + 1);
+                if (!found.isEmpty()) return found;
+            }
+        }
+        return "";
+    }
+
+    private static JSONObject postMusic(String endpoint, JSONObject body, int timeoutMs) throws Exception {
+        HttpURLConnection c = Net.open(MUSIC_BASE + endpoint + "?prettyPrint=false", timeoutMs);
+        try {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("User-Agent", WEB_UA);
+            c.setRequestProperty("X-YouTube-Client-Name", "67");
+            c.setRequestProperty("X-YouTube-Client-Version", REMIX_VERSION);
+            byte[] data = body.toString().getBytes("UTF-8");
+            OutputStream o = c.getOutputStream();
+            try {
+                o.write(data);
+            } finally {
+                o.close();
+            }
+            int code = c.getResponseCode();
+            if (code != 200) throw new IOException("HTTP " + code);
+            return new JSONObject(new String(Cache.readAll(c.getInputStream()), "UTF-8"));
+        } finally {
+            c.disconnect();
+        }
+    }
+
     // ------------------------------------------------------------ HTTP
 
     /** POST JSON ke URL penuh dengan header sendiri (klien non-web). */

@@ -14,8 +14,8 @@ android {
         applicationId 'ru.iqwanoino.music'
         minSdk 21
         targetSdk 34
-        versionCode 63
-        versionName '0.63'
+        versionCode 65
+        versionName '0.65'
         // Satu APK universal: tanpa splits dan tanpa abiFilters (tidak ada kode native)
     }
 

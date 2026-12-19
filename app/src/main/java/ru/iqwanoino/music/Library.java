@@ -21,7 +21,8 @@ final class Library {
     }
 
     static final int SRC_LOCAL = 0, SRC_SOUNDCLOUD = 1, SRC_AUDIUS = 2, SRC_YOUTUBE = 3, SRC_ARCHIVE = 4,
-            SRC_YTMUSIC = 5, SRC_BANDCAMP = 6;
+            SRC_YTMUSIC = 5, SRC_BANDCAMP = 6,
+            SRC_OPENVERSE = 7, SRC_JAMENDO = 8;
 
     static final class Song {
         final long id;
@@ -75,6 +76,8 @@ final class Library {
                 case SRC_ARCHIVE: return "Internet Archive";
                 case SRC_YTMUSIC: return "YouTube Music";
                 case SRC_BANDCAMP: return "Bandcamp";
+                case SRC_OPENVERSE: return "Openverse";
+                case SRC_JAMENDO: return "Jamendo";
                 default: return "";
             }
         }

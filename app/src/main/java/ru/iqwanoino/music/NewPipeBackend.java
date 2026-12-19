@@ -93,6 +93,7 @@ final class NewPipeBackend {
         try {
             return pick(svc, url);
         } catch (Exception first) {
+            android.util.Log.w("NewPipeBackend", "resolve gagal, dicoba ulang: " + url + " -> " + first);
             if (youtube) YoutubeJavaScriptPlayerManager.clearAllCaches();
             return pick(svc, url);
         }

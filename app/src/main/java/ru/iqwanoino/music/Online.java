@@ -41,14 +41,22 @@ final class Online {
         void onUpdate(List<Library.Song> songs, String error, boolean done);
     }
 
-    private static final long GIVE_UP_MS = 9000;
+    private static final String TAG = "Online";
+    // Pencarian NewPipe di HP sering butuh 10 detik lebih (pemuatan base.js + beberapa permintaan),
+    // jadi 9 detik membuang hasil YouTube yang sebenarnya sudah jadi. Hasil tetap tampil bertahap.
+    private static final long GIVE_UP_MS = 20000;
     private static final ExecutorService POOL = Executors.newCachedThreadPool();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Source[] SOURCES = {
-            // Semua lewat NewPipe kecuali YouTube (jalur InnerTube + Piped yang lebih cepat)
+            // YouTube Music dan YouTube (InnerTube, NewPipe, Piped)
             new SrcNewPipe(Library.SRC_YTMUSIC, ServiceList.YouTube, true,
                     Collections.singletonList(NewPipeBackend.MUSIC_SONGS)),
             new SrcYouTube(),
+            // Katalog gratis tanpa API key. Lagu di sini utuh (durasi penuh), bukan cuplikan.
+            new SrcAudius(),
+            new SrcArchive(),
+            new SrcOpenverse(),
+            new SrcJamendo(),
             new SrcNewPipe(Library.SRC_SOUNDCLOUD, ServiceList.SoundCloud, false, Collections.<String>emptyList()),
             new SrcNewPipe(Library.SRC_BANDCAMP, ServiceList.Bandcamp, false, Collections.<String>emptyList())
     };
@@ -120,7 +128,9 @@ final class Online {
                     List<Library.Song> r = null;
                     try {
                         r = trending ? s.trending(page) : s.search(term, page);
-                    } catch (Throwable ignored) { }      // Error (mis. NoSuchMethodError) juga tidak boleh crash
+                    } catch (Throwable e) {              // Error (mis. NoSuchMethodError) juga tidak boleh crash
+                        android.util.Log.w(TAG, s.getClass().getSimpleName() + " gagal: " + e);
+                    }
                     final List<Library.Song> fr = r;
                     MAIN.post(() -> part(idx, fr));
                 });
