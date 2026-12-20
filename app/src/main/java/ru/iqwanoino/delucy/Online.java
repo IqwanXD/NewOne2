@@ -57,7 +57,7 @@ final class Online {
             new SrcArchive(),
             new SrcOpenverse(),
             new SrcJamendo(),
-            new SrcNewPipe(Library.SRC_SOUNDCLOUD, ServiceList.SoundCloud, false, Collections.<String>emptyList()),
+            new SrcSoundCloud(),
             new SrcNewPipe(Library.SRC_BANDCAMP, ServiceList.Bandcamp, false, Collections.<String>emptyList())
     };
 
@@ -181,18 +181,40 @@ final class Online {
      * URL audio untuk diputar. Sinkron: panggil dari thread latar. Jika stream YouTube gagal,
      * lagu dengan judul yang sama dicari di sumber lain dan itu yang diputar.
      */
+    /** Pool khusus pencarian padanan: semua sumber dicari bersamaan, dengan batas waktu total. */
+    private static final java.util.concurrent.ExecutorService MATCH_POOL =
+            java.util.concurrent.Executors.newFixedThreadPool(6);
+    private static final long MATCH_MS = 9000;
+
     static String resolve(Library.Song s) throws Exception {
         try {
             return direct(s);
         } catch (Exception first) {
             if (s.source != Library.SRC_YOUTUBE && s.source != Library.SRC_YTMUSIC) throw first;
+            java.util.concurrent.ExecutorCompletionService<String> cs =
+                    new java.util.concurrent.ExecutorCompletionService<>(MATCH_POOL);
+            int n = 0;
             for (Source src : SOURCES) {
                 if (src.id() == s.source) continue;
-                try {
-                    for (Library.Song m : src.search(s.title, 0)) {
-                        if (sameSong(s, m)) return src.resolve(m);
+                final Source fs = src;
+                cs.submit(() -> {
+                    for (Library.Song m : fs.search(s.title, 0)) {
+                        if (sameSong(s, m)) return fs.resolve(m);
                     }
-                } catch (Throwable ignored) { }
+                    return null;
+                });
+                n++;
+            }
+            long deadline = System.currentTimeMillis() + MATCH_MS;
+            for (int i = 0; i < n; i++) {
+                long left = deadline - System.currentTimeMillis();
+                if (left <= 0) break;
+                java.util.concurrent.Future<String> f = cs.poll(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (f == null) break;
+                try {
+                    String u = f.get();
+                    if (u != null) return u;
+                } catch (java.util.concurrent.ExecutionException ignored) { }
             }
             throw new java.io.IOException("YouTube tidak bisa diputar, dan tidak ada padanan di sumber lain");
         }

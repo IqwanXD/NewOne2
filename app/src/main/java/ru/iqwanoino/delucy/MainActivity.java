@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     private LinearLayout col;
     private BottomNav nav;
     private HomePage home;
-    private android.widget.ScrollView you;
+    private ProfilePage you;
     private int tab = BottomNav.HOME;
     // Paging hasil online: tiap halaman disimpan terpisah, lalu digabung tanpa duplikat
     private int onlinePage, trendBase;
@@ -179,6 +179,7 @@ public class MainActivity extends Activity {
         }
         tuneBtn.setVisibility(Prefs.eqEnabled() ? android.view.View.VISIBLE : android.view.View.GONE);
         if (home != null && tab == BottomNav.HOME) home.refresh();
+        if (you != null) you.reload();
         boolean g = Theme.storedGrid(this);
         if (g != gridMode) {
             gridMode = g;
@@ -427,15 +428,17 @@ public class MainActivity extends Activity {
         });
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
 
-        // Tab Profil: Playlist, Pengaturan, Ekualiser, Informasi
-        you = new android.widget.ScrollView(this);
-        you.setVerticalScrollBarEnabled(false);
-        LinearLayout youCol = new LinearLayout(this);
-        youCol.setOrientation(LinearLayout.VERTICAL);
-        youCol.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
-        buildDrawer(youCol);
-        youCol.addView(drawerItem(R.drawable.ic_tune, "Ekualiser", this::showEqSheet));
-        you.addView(youCol);
+        // Tab Profil: banner, Recent, lalu menu (Playlist, Informasi, tautan, Ekualiser)
+        ProfilePage profile = new ProfilePage(this,
+                (songs, pos) -> { if (svc != null) svc.playQueue(songs, pos); },
+                () -> startActivity(new Intent(this, SettingsActivity.class)),
+                () -> startActivity(new Intent(this, EditProfileActivity.class)));
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        buildDrawer(menu);
+        menu.addView(drawerItem(R.drawable.ic_tune, "Ekualiser", this::showEqSheet));
+        profile.addMenu(menu);
+        you = profile;
         root.addView(you, new FrameLayout.LayoutParams(-1, -1));
         you.setVisibility(View.GONE);
 
@@ -540,9 +543,8 @@ public class MainActivity extends Activity {
         d.setBackgroundColor(Theme.BG);
         d.setClickable(true);
 
-        d.addView(Ui.text(this, "Delucy", 34, Theme.PRIMARY, true), Ui.lp(-2, -2));
-        d.addView(Ui.text(this, "Musik online", 14, Theme.ON_VAR, false),
-                Ui.lp(-2, -2, 0, 0, 0, Ui.dp(20)));
+        d.addView(Ui.text(this, "Tautan & menu", 14, Theme.ON_VAR, true),
+                Ui.lp(-2, -2, 0, Ui.dp(24), 0, Ui.dp(8)));
 
         d.addView(drawerItem(R.drawable.ic_queue_music, "Playlist",
                 () -> startActivity(new Intent(this, PlaylistActivity.class))));

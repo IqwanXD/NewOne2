@@ -30,6 +30,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".EditProfileActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false" />
+        <activity
             android:name=".SettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="false" />
