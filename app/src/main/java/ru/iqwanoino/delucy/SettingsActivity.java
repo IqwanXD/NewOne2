@@ -79,22 +79,10 @@ public class SettingsActivity extends Activity {
         addBlock(section("Tampilan"));
         addBlock(displayCard());
 
-        addBlock(section("Pustaka"));
-        addBlock(card(
-                actionRow(R.drawable.ic_refresh, "Muat ulang daftar lagu", "Pindai ulang lagu di perangkat",
-                        v -> reloadLibrary())));
-
         addBlock(section("Tambahan"));
         addBlock(card(
-                switchRow("Jangan tampilkan file ukuran kecil",
-                        "File di bawah 500 KB disembunyikan", "Semua file ditampilkan",
-                        Prefs.hideSmall(), true, null, on -> {
-                            Prefs.setHideSmall(on);
-                            Library.loaded = false;   // dimuat ulang saat kembali ke daftar
-                        }),
-                switchRow("Tampilkan tab storage",
-                        "Tab Storage tampil di atas daftar", "Tab Storage disembunyikan",
-                        Prefs.showStorageTab(), true, null, on -> Prefs.setShowStorageTab(on)),
+                actionRow(R.drawable.ic_queue_music, "Playlist", "Kelola playlist kamu",
+                        v -> startActivity(new android.content.Intent(this, PlaylistActivity.class))),
                 switchRow("Tampilkan sejarah diputar",
                         "Recent music menampilkan lagu yang terakhir diputar",
                         "Area Recent music disembunyikan",
@@ -105,8 +93,17 @@ public class SettingsActivity extends Activity {
                 actionRow(R.drawable.ic_tune, "Equalizer", "Buka equalizer di halaman penuh",
                         v -> startActivity(new android.content.Intent(this, EqualizerActivity.class)))));
 
+        addBlock(section("Tautan terkait"));
+        addBlock(card(
+                actionRow(R.drawable.ic_discord, "Discord", "Gabung komunitas", v -> openUrl(URL_DISCORD)),
+                actionRow(R.drawable.ic_github, "GitHub", "Kode dan pembaruan", v -> openUrl(URL_GITHUB)),
+                actionRow(R.drawable.ic_telegram, "Telegram", "Kanal dan kontak", v -> openUrl(URL_TELEGRAM))));
+
         addBlock(section("Tentang"));
-        addBlock(card(infoRow(R.drawable.ic_info, "Versi", versionName())));
+        addBlock(card(
+                infoRow(R.drawable.ic_info, "Versi", versionName()),
+                infoRow(R.drawable.ic_info, "Delucy",
+                        "Streaming YouTube Music, YouTube, SoundCloud, dan Audius. Kontrol muncul di notifikasi.")));
 
         final ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -633,6 +630,19 @@ public class SettingsActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageDrawable(VecIcon.of(this, iconRes, M3.primary, M3.dp(24)));
         return iv;
+    }
+
+    private static final String URL_DISCORD = "https://discord.gg/u7QPpQD7QC";
+    private static final String URL_GITHUB = "https://github.com/IqwanXD/";
+    private static final String URL_TELEGRAM = "https://t.me/IqwanoINO/";
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            M3.toast(this, "Tidak bisa membuka tautan");
+        }
     }
 
     private String versionName() {

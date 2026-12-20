@@ -151,13 +151,9 @@ public class MainActivity extends Activity {
         }
         bound = bindService(new Intent(this, MusicService.class), conn, Context.BIND_AUTO_CREATE);
 
-        if (hasAudio()) {
-            loadLibrary();
-        } else {
-            rebuildFolders();       // tab Online tetap bisa dipakai tanpa izin audio
-            updateEmpty("Izin audio belum diberikan.\nKetuk untuk memberi izin.");
-            showPermissionSheet();
-        }
+        // Aplikasi hanya online: tidak ada pemuatan lagu lokal dan tidak butuh izin audio.
+        rebuildFolders();
+        if (missingPermissions().length > 0) showPermissionSheet();     // izin notifikasi
     }
 
     @Override
@@ -210,7 +206,6 @@ public class MainActivity extends Activity {
             lastShowHistory = sh;
             buildRecent();
         }
-        if (hasAudio() && !Library.loaded) loadLibrary();
         refreshUi();
     }
 
@@ -234,12 +229,6 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code != REQ_PERM) return;
-        if (hasAudio()) {
-            loadLibrary();
-        } else {
-            subtitle.setText("Belum ada akses");
-            updateEmpty("Izin audio ditolak.\nKetuk untuk memberi izin.");
-        }
     }
 
     // ------------------------------------------------------------ layout
@@ -333,6 +322,7 @@ public class MainActivity extends Activity {
         pillRow.setPadding(Ui.dp(16), Ui.dp(4), Ui.dp(16), Ui.dp(12));
         pillScroll.addView(pillRow);
         col.addView(pillScroll, Ui.lp(-1, -2));
+        pillScroll.setVisibility(View.GONE);      // tidak ada tab folder: Cari hanya online
 
         // Recent music
         recentLabel = Ui.text(this, "Recent music", 14, Theme.ON, true);
@@ -433,11 +423,6 @@ public class MainActivity extends Activity {
                 (songs, pos) -> { if (svc != null) svc.playQueue(songs, pos); },
                 () -> startActivity(new Intent(this, SettingsActivity.class)),
                 () -> startActivity(new Intent(this, EditProfileActivity.class)));
-        LinearLayout menu = new LinearLayout(this);
-        menu.setOrientation(LinearLayout.VERTICAL);
-        buildDrawer(menu);
-        menu.addView(drawerItem(R.drawable.ic_tune, "Ekualiser", this::showEqSheet));
-        profile.addMenu(menu);
         you = profile;
         root.addView(you, new FrameLayout.LayoutParams(-1, -1));
         you.setVisibility(View.GONE);
@@ -888,7 +873,6 @@ public class MainActivity extends Activity {
 
     private String[] missingPermissions() {
         List<String> need = new ArrayList<>();
-        if (!hasAudio()) need.add(PERM_AUDIO);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(PERM_NOTIF) != PackageManager.PERMISSION_GRANTED) {
             need.add(PERM_NOTIF);
@@ -897,32 +881,13 @@ public class MainActivity extends Activity {
     }
 
     private void loadLibrary() {
-        if (Library.loaded) {
-            applySongs();
-            return;
-        }
-        subtitle.setText("Memuat lagu…");
-        Library.load(this, songs -> applySongs());
+        applySongs();
     }
 
     /** Dipakai tarik-untuk-refresh dan Pengaturan: pindai ulang lalu hentikan indikator. */
     private void reloadLibrary() {
-        if (onlineMode) {
-            runOnlineSearch(false, true);
-            swipe.setRefreshing(false);
-            return;
-        }
-        if (!hasAudio()) {
-            swipe.setRefreshing(false);
-            showPermissionSheet();
-            return;
-        }
-        Library.loaded = false;
-        subtitle.setText("Memuat ulang…");
-        Library.load(this, songs -> {
-            applySongs();
-            swipe.setRefreshing(false);
-        });
+        if (onlineMode) runOnlineSearch(false, true);
+        swipe.setRefreshing(false);
     }
 
     private void applySongs() {
@@ -938,10 +903,7 @@ public class MainActivity extends Activity {
     /** Bottom sheet izin saat startup. Tombol "Izinkan" memunculkan dialog sistem. */
     private void showPermissionSheet() {
         final String[] need = missingPermissions();
-        if (need.length == 0) {
-            loadLibrary();
-            return;
-        }
+        if (need.length == 0) return;
         final Sheet s = new Sheet(this, true);
         LinearLayout c = s.panel;
 
@@ -950,11 +912,10 @@ public class MainActivity extends Activity {
         badge.setBackground(Ui.rect(Theme.PRIM_CONT, 20));
         c.addView(badge, Ui.lp(Ui.dp(64), Ui.dp(64)));
 
-        c.addView(Ui.text(this, "Izinkan akses musik", 22, Theme.ON, true),
+        c.addView(Ui.text(this, "Izinkan notifikasi", 22, Theme.ON, true),
                 Ui.lp(-2, -2, 0, Ui.dp(16), 0, Ui.dp(8)));
         c.addView(Ui.text(this,
-                        "Music perlu membaca file audio di perangkatmu untuk menampilkan daftar lagu. "
-                                + "Izin notifikasi dipakai untuk kontrol pemutaran di bilah notifikasi.",
+                        "Izin notifikasi dipakai untuk kontrol pemutaran di bilah notifikasi.",
                         15, Theme.ON_VAR, false),
                 Ui.lp(-1, -2, 0, 0, 0, Ui.dp(20)));
         c.addView(Ui.button(this, "Izinkan", Theme.PRIMARY, Theme.ON_PRIMARY, () -> {

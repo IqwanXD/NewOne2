@@ -15,8 +15,7 @@ import java.util.List;
 
 /**
  * Tab Beranda: sapaan, streak, lagu dari riwayat putar, dan musik online populer.
- * Tanpa riwayat, Beranda langsung menampilkan tangga lagu online. Lagu perangkat hanya cadangan
- * bila musik online tidak bisa dimuat (mis. tidak ada internet).
+ * Tanpa riwayat, Beranda langsung menampilkan tangga lagu online.
  */
 final class HomePage extends ScrollView {
 
@@ -109,9 +108,6 @@ final class HomePage extends ScrollView {
         msg.setPadding(Ui.dp(20), Ui.dp(32), Ui.dp(20), 0);
         msg.setOnClickListener(v -> loadOnline());
         col.addView(msg, Ui.lp(-1, -2));
-
-        List<Library.Song> local = fallbackSongs(16);
-        if (!local.isEmpty()) songSections(local, "Dari perangkat", "Lagu kamu", "Lainnya");
     }
 
     /** Tiga bagian lagu: cepat putar (2 kolom), carousel, dan grid tiga kolom. */
@@ -294,15 +290,6 @@ final class HomePage extends ScrollView {
             Library.Song s = Library.find(act, id);
             if (s != null) out.add(s);
             if (out.size() >= limit) break;
-        }
-        return out;
-    }
-
-    private static List<Library.Song> fallbackSongs(int limit) {
-        List<Library.Song> out = new ArrayList<>();
-        for (Library.Song s : Library.songs) {
-            if (out.size() >= limit) break;
-            out.add(s);
         }
         return out;
     }

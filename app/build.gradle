@@ -14,8 +14,8 @@ android {
         applicationId 'ru.iqwanoino.delucy'
         minSdk 26
         targetSdk 34
-        versionCode 68
-        versionName '0.68'
+        versionCode 69
+        versionName '0.69'
         // Satu APK universal: tanpa splits dan tanpa abiFilters (tidak ada kode native)
     }
 

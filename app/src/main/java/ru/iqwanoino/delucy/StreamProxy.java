@@ -51,8 +51,26 @@ final class StreamProxy {
             e = new Entry(token, s, upstream);
             ENTRIES.put(token, e);
         }
+        // Lagu lain yang unduhannya belum selesai tidak lagi dibutuhkan: hentikan agar bandwidth
+        // hanya dipakai lagu yang sedang diputar.
+        for (Entry other : ENTRIES.values()) {
+            if (other != e && !other.done) other.cancelled = true;
+        }
+        ensureStarted(e);        // unduh seluruh lagu di latar belakang, tanpa menunggu pemutar
         purge();
         return "http://127.0.0.1:" + port + "/s/" + token;
+    }
+
+    /** Hentikan semua unduhan dan hapus seluruh cache audio. Dipanggil saat aplikasi keluar. */
+    static synchronized void clear() {
+        for (Entry e : ENTRIES.values()) {
+            e.cancelled = true;
+            synchronized (e.lock) {
+                e.lock.notifyAll();
+            }
+        }
+        ENTRIES.clear();
+        Cache.clearAudio();
     }
 
     private static void purge() {
@@ -229,25 +247,11 @@ final class StreamProxy {
         }
     }
 
-    /** Pemutar terakhir pergi: bila unduhan belum selesai dan tidak ada yang kembali, hentikan. */
+    /** Pemutar pergi (mis. saat seek). Unduhan latar belakang tetap lanjut sampai lagu lengkap. */
     private static void leave(final Entry e) {
-        boolean idle;
         synchronized (e.lock) {
             e.readers = Math.max(0, e.readers - 1);
-            idle = e.readers == 0 && !e.done;
         }
-        if (!idle) return;
-        POOL.execute(() -> {
-            try {
-                Thread.sleep(IDLE_CANCEL_MS);
-            } catch (InterruptedException ignored) { }
-            synchronized (e.lock) {
-                if (e.readers == 0 && !e.done) {
-                    e.cancelled = true;
-                    e.lock.notifyAll();
-                }
-            }
-        });
     }
 
     private static void serve(Entry e, OutputStream os, long start, long end, boolean hasRange) throws Exception {
@@ -269,10 +273,11 @@ final class StreamProxy {
             type = e.type;
         }
 
-        // Seek jauh melewati bagian yang sudah diunduh: layani langsung dari server asli
+        // Seek ke bagian yang belum terunduh: tunggu unduhan latar belakang sampai ke sana.
+        // Langsung ke server asli hanya bila unduhan itu sudah gagal atau dibatalkan.
         boolean far;
         synchronized (e.lock) {
-            far = hasRange && start > e.written + NEAR_SEEK && !e.done;
+            far = hasRange && start >= e.written && !e.done && (e.failed || e.cancelled);
         }
         if (far && passthrough(e, os, start, end, type)) return;
 

@@ -87,6 +87,14 @@ final class Cache {
         return new File(dir("audio"), s.source + "_" + key(s.ref) + ".audio");
     }
 
+    /** Hapus semua file audio di cache (lagu yang sedang atau sudah diputar sesi ini). */
+    static void clearAudio() {
+        if (root == null) return;
+        File[] fs = dir("audio").listFiles();
+        if (fs == null) return;
+        for (File f : fs) f.delete();
+    }
+
     static boolean hasAudio(Library.Song s) {
         return audioFile(s).exists();
     }

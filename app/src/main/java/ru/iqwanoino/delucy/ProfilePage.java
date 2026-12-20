@@ -41,8 +41,9 @@ final class ProfilePage extends ScrollView {
         LinearLayout header = new LinearLayout(a);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(Ui.title(a, "Profil", 30, Theme.ON), new LinearLayout.LayoutParams(0, -2, 1f));
-        header.addView(Ui.iconButton(a, R.drawable.ic_settings, Theme.PRIMARY, 44, openSettings),
-                Ui.lp(Ui.dp(44), Ui.dp(44)));
+        final ImageView more = Ui.iconButton(a, R.drawable.ic_ios_more, Theme.PRIMARY, 44, () -> { });
+        more.setOnClickListener(v -> showMenu(v, openSettings, openEdit));
+        header.addView(more, Ui.lp(Ui.dp(44), Ui.dp(44)));
         col.addView(header, Ui.lp(-1, -2, 0, Ui.dp(8), 0, Ui.dp(16)));
 
         col.addView(banner(openEdit), Ui.lp(-1, -2));
@@ -69,6 +70,19 @@ final class ProfilePage extends ScrollView {
         rebuildRecent();
     }
 
+    /** Menu titik tiga: Edit profil dan Pengaturan. */
+    private void showMenu(View anchor, final Runnable openSettings, final Runnable openEdit) {
+        android.widget.PopupMenu pm = new android.widget.PopupMenu(act, anchor);
+        pm.getMenu().add(0, 1, 0, "Edit profil");
+        pm.getMenu().add(0, 2, 1, "Pengaturan");
+        pm.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) openEdit.run();
+            else openSettings.run();
+            return true;
+        });
+        pm.show();
+    }
+
     // ------------------------------------------------------------ banner
 
     private LinearLayout banner(Runnable openEdit) {
@@ -76,7 +90,8 @@ final class ProfilePage extends ScrollView {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
-        card.setBackground(Ui.rect(Theme.SURFACE, 24));
+        card.setBackground(Ui.ripple(Theme.SURFACE, 24));
+        card.setClickable(true);
         card.setOnClickListener(v -> openEdit.run());
 
         avatarView = new ImageView(act);

@@ -121,6 +121,7 @@ public class MusicService extends Service {
         super.onCreate();
         am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         Online.init(this);
+        StreamProxy.clear();     // sisa cache sesi sebelumnya (mis. proses dimatikan sistem)
 
         session = new MediaSession(this, "MusicService");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
@@ -182,6 +183,7 @@ public class MusicService extends Service {
     public void onDestroy() {
         loadToken++;
         releasePlayer();
+        StreamProxy.clear();     // keluar aplikasi: hapus cache stream
         try { unregisterReceiver(noisy); } catch (Exception ignored) { }
         am.abandonAudioFocus(focusListener);
         session.setActive(false);
