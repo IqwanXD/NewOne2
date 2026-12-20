@@ -23,7 +23,6 @@ import java.util.List;
  * URL audio diambil lalu langsung diputar, tanpa unduhan ke penyimpanan.
  *  - YouTube Music: YouTube dengan filter pencarian music_songs
  *  - YouTube: semua video
- *  - SoundCloud, Bandcamp: layanan NewPipe biasa (ref = URL item)
  * Siaran langsung dilewati karena tidak bisa diputar sebagai audio biasa.
  */
 final class NewPipeBackend {

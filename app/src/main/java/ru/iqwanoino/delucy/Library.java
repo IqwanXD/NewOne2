@@ -20,9 +20,9 @@ final class Library {
         void onLoaded(List<Song> songs);
     }
 
-    static final int SRC_LOCAL = 0, SRC_SOUNDCLOUD = 1, SRC_AUDIUS = 2, SRC_YOUTUBE = 3, SRC_ARCHIVE = 4,
-            SRC_YTMUSIC = 5, SRC_BANDCAMP = 6,
-            SRC_OPENVERSE = 7, SRC_JAMENDO = 8;
+    // Keep retired IDs reserved: saved playlists and history persist these numeric source values.
+    static final int SRC_LOCAL = 0, SRC_LEGACY_1 = 1, SRC_AUDIUS = 2, SRC_YOUTUBE = 3, SRC_LEGACY_4 = 4,
+            SRC_YTMUSIC = 5, SRC_LEGACY_6 = 6, SRC_LEGACY_7 = 7, SRC_LEGACY_8 = 8;
 
     static final class Song {
         final long id;
@@ -70,14 +70,9 @@ final class Library {
 
         String sourceName() {
             switch (source) {
-                case SRC_SOUNDCLOUD: return "SoundCloud";
                 case SRC_AUDIUS: return "Audius";
                 case SRC_YOUTUBE: return "YouTube";
-                case SRC_ARCHIVE: return "Internet Archive";
                 case SRC_YTMUSIC: return "YouTube Music";
-                case SRC_BANDCAMP: return "Bandcamp";
-                case SRC_OPENVERSE: return "Openverse";
-                case SRC_JAMENDO: return "Jamendo";
                 default: return "";
             }
         }

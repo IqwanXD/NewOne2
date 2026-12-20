@@ -103,7 +103,7 @@ public class SettingsActivity extends Activity {
         addBlock(card(
                 infoRow(R.drawable.ic_info, "Versi", versionName()),
                 infoRow(R.drawable.ic_info, "Delucy",
-                        "Streaming YouTube Music, YouTube, SoundCloud, dan Audius. Kontrol muncul di notifikasi.")));
+                        "Streaming YouTube Music, YouTube, dan Audius. Kontrol muncul di notifikasi.")));
 
         final ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);

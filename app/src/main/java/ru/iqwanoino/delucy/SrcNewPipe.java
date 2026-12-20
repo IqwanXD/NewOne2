@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Sumber online yang seluruhnya lewat NewPipeExtractor (YouTube Music, YouTube, SoundCloud, Bandcamp).
+ * Sumber online YouTube Music dan YouTube lewat NewPipeExtractor.
  * Hanya streaming. Halaman berikutnya belum dipakai, jadi page > 0 selalu kosong.
  */
 final class SrcNewPipe implements Online.Source {

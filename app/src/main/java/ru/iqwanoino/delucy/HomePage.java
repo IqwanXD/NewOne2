@@ -75,7 +75,7 @@ final class HomePage extends ScrollView {
 
     private void build() {
         col.removeAllViews();
-        col.setPadding(0, Ui.insetTop + Ui.dp(16), 0, Ui.dp(140));
+        col.setPadding(0, Ui.insetTop + Ui.dp(16), 0, Ui.insetBottom + Ui.dp(236));
 
         List<Library.Song> recent = recentSongs(16);
 

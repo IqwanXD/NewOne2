@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
 
     private static final String STORAGE = "\u0001storage";
     private static final int REQ_PERM = 7;
+    private static final int SEARCH_TAB = 1;
+    private static final int PROFILE_TAB = 2;
     private static final String ALL = "\u0001all";
     private static final String ONLINE = "\u0001online";
     private static final String PERM_AUDIO = Build.VERSION.SDK_INT >= 33
@@ -288,6 +290,7 @@ public class MainActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable s) {
                 query = s.toString().trim();
                 searchClear.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
+                if (searchEdit.hasFocus() && tab != SEARCH_TAB) showTab(SEARCH_TAB);
                 if (onlineMode) {
                     scheduleOnlineSearch();
                     return;
@@ -300,20 +303,20 @@ public class MainActivity extends Activity {
         });
         searchEdit.setOnEditorActionListener((v, action, ev) -> {
             hideKeyboard();
-            // Tombol Cari: dari daftar lokal langsung beralih ke pencarian online
-            if (!onlineMode && !query.isEmpty()) selectFolder(ONLINE);
-            else if (onlineMode) {
-                uiHandler.removeCallbacks(searchRunnable);
-                runOnlineSearch(false, false);
-            }
+            showTab(SEARCH_TAB);
+            uiHandler.removeCallbacks(searchRunnable);
+            runOnlineSearch(false, false);
             return true;
+        });
+        searchEdit.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) showTab(SEARCH_TAB);
         });
         searchBox.addView(searchEdit, new LinearLayout.LayoutParams(0, Ui.dp(48), 1f));
 
         searchClear = Ui.iconButton(this, R.drawable.ic_close, Theme.ON_VAR, 40, () -> searchEdit.setText(""));
         searchClear.setVisibility(View.GONE);
         searchBox.addView(searchClear, Ui.lp(Ui.dp(40), Ui.dp(40)));
-        col.addView(searchBox, Ui.lp(-1, Ui.dp(52), Ui.dp(16), Ui.dp(2), Ui.dp(16), Ui.dp(8)));
+        searchBox.setOnClickListener(v -> searchEdit.requestFocus());
 
         // Tab pil folder
         pillScroll = new HorizontalScrollView(this);
@@ -427,15 +430,20 @@ public class MainActivity extends Activity {
         root.addView(you, new FrameLayout.LayoutParams(-1, -1));
         you.setVisibility(View.GONE);
 
-        // Bottom nav mengambang: di atas konten, di bawah pemutar
-        nav = new BottomNav(this, this::showTab);
-        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-1, Ui.dp(68), Gravity.BOTTOM);
+        // Dock kaca mengambang berisi pencarian dan dua tab utama
+        nav = new BottomNav(this,
+                idx -> showTab(idx == BottomNav.HOME ? BottomNav.HOME : PROFILE_TAB));
+        nav.setSearchBar(searchBox);
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         nlp.setMargins(Ui.dp(12), 0, Ui.dp(12), Ui.insetBottom + Ui.dp(12));
         root.addView(nav, nlp);
 
         // Pemutar di atas segalanya
         panel = new PlayerPanel(this);
         panel.setNav(nav);
+        nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            panel.setBottomInset(Ui.insetBottom + nav.getHeight() + Ui.dp(22));
+        });
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
 
         root.setOnApplyWindowInsetsListener((v, ins) -> {
@@ -463,23 +471,25 @@ public class MainActivity extends Activity {
         showTab(tab);
     }
 
-    /** Pindah tab bawah. Cari dan Pustaka memakai daftar yang sama; bedanya sumber: online atau lokal. */
+    /** Beralih antara Beranda, hasil pencarian, dan Profil. */
     private void showTab(int t) {
+        if (t != SEARCH_TAB && searchEdit != null && searchEdit.hasFocus()) hideKeyboard();
         tab = t;
-        if (nav != null) nav.select(t);
-        boolean browse = t == BottomNav.SEARCH;
+        if (nav != null) nav.select(t == BottomNav.HOME ? BottomNav.HOME
+                : t == PROFILE_TAB ? BottomNav.PROFILE : -1);
+        boolean browse = t == SEARCH_TAB;
         col.setVisibility(browse ? View.VISIBLE : View.GONE);
         home.setVisibility(t == BottomNav.HOME ? View.VISIBLE : View.GONE);
-        you.setVisibility(t == BottomNav.YOU ? View.VISIBLE : View.GONE);
+        you.setVisibility(t == PROFILE_TAB ? View.VISIBLE : View.GONE);
         if (t == BottomNav.HOME) home.refresh();
-        if (t == BottomNav.SEARCH && !onlineMode) selectFolder(ONLINE);
+        if (t == SEARCH_TAB && !onlineMode) selectFolder(ONLINE);
     }
 
     /** Padding yang bergantung pada inset sistem. */
     private void applyInsets() {
         int t = Ui.insetTop, b = Ui.insetBottom;
         topBar.setPadding(Ui.dp(8), t + Ui.dp(8), Ui.dp(12), Ui.dp(8));
-        int pad = b + Ui.dp(PlayerPanel.MINI_DP) + Ui.dp(96);      // mini player + bottom nav
+        int pad = b + Ui.dp(PlayerPanel.MINI_DP) + Ui.dp(164);     // mini player + dock kaca
         list.setPadding(Ui.dp(8), 0, Ui.dp(8), pad);
         folderList.setPadding(Ui.dp(12), 0, Ui.dp(12), pad);
         grid.setPadding(Ui.dp(16), 0, Ui.dp(16), pad);
@@ -488,9 +498,10 @@ public class MainActivity extends Activity {
             nlp.bottomMargin = b + Ui.dp(12);
             nav.setLayoutParams(nlp);
         }
-        if (you != null) you.setPadding(0, t + Ui.dp(16), 0, b + Ui.dp(140));
+        if (you != null) you.setPadding(0, t + Ui.dp(16), 0, b + Ui.dp(236));
         if (panel != null) {
-            panel.setBottomInset(b + Ui.dp(90));
+            int dockHeight = nav == null || nav.getHeight() == 0 ? Ui.dp(126) : nav.getHeight();
+            panel.setBottomInset(b + dockHeight + Ui.dp(22));
             panel.applyInsets();
         }
     }
@@ -951,7 +962,7 @@ public class MainActivity extends Activity {
         s.panel.addView(Ui.text(this, "Lagu di perangkat: " + Library.songs.size(), 15, Theme.ON_VAR, false),
                 Ui.lp(-2, -2, 0, 0, 0, Ui.dp(6)));
         s.panel.addView(Ui.text(this,
-                        "Memutar musik di perangkat dan streaming online (YouTube Music, YouTube, SoundCloud, Bandcamp) lewat NewPipe tanpa API key. Kontrol muncul di notifikasi saat musik diputar.",
+                        "Streaming YouTube Music, YouTube, dan Audius. Kontrol muncul di notifikasi.",
                         14, Theme.ON_VAR, false),
                 Ui.lp(-1, -2, 0, 0, 0, Ui.dp(16)));
         s.panel.addView(Ui.button(this, "Tutup", Theme.PRIMARY, Theme.ON_PRIMARY, s::dismiss),

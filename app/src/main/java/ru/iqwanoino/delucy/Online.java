@@ -52,13 +52,7 @@ final class Online {
             new SrcNewPipe(Library.SRC_YTMUSIC, ServiceList.YouTube, true,
                     Collections.singletonList(NewPipeBackend.MUSIC_SONGS)),
             new SrcYouTube(),
-            // Katalog gratis tanpa API key. Lagu di sini utuh (durasi penuh), bukan cuplikan.
-            new SrcAudius(),
-            new SrcArchive(),
-            new SrcOpenverse(),
-            new SrcJamendo(),
-            new SrcSoundCloud(),
-            new SrcNewPipe(Library.SRC_BANDCAMP, ServiceList.Bandcamp, false, Collections.<String>emptyList())
+            new SrcAudius()
     };
 
     private static Context app;
@@ -89,8 +83,14 @@ final class Online {
             if (!fresh) {
                 List<Library.Song> hit = Cache.searchGet(key);
                 if (hit != null && !hit.isEmpty()) {
-                    MAIN.post(() -> cb.onUpdate(hit, null, true));
-                    return;
+                    List<Library.Song> allowed = new ArrayList<>();
+                    for (Library.Song s : hit) {
+                        if (isSupportedSource(s.source)) allowed.add(s);
+                    }
+                    if (!allowed.isEmpty()) {
+                        MAIN.post(() -> cb.onUpdate(allowed, null, true));
+                        return;
+                    }
                 }
             }
             if (!Net.online(app)) {
@@ -242,5 +242,10 @@ final class Online {
     static String str(JSONObject o, String key) {
         if (o == null || o.isNull(key)) return "";
         return o.optString(key, "");
+    }
+
+    private static boolean isSupportedSource(int source) {
+        return source == Library.SRC_YTMUSIC || source == Library.SRC_YOUTUBE
+                || source == Library.SRC_AUDIUS;
     }
 }

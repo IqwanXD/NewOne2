@@ -7,19 +7,18 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Bottom nav mengambang gaya iOS: tiga tab (Beranda, Cari, Profil). Tab aktif memakai pil tonal. */
+/** Dock kaca mengambang dengan kolom pencarian dan dua tab utama. */
 final class BottomNav extends LinearLayout {
 
     interface Listener {
         void onTab(int index);
     }
 
-    static final int HOME = 0, SEARCH = 1, YOU = 2;
-    static final int COUNT = 3;
+    static final int HOME = 0, PROFILE = 1;
+    static final int COUNT = 2;
 
-    private static final int[] ICONS = {R.drawable.ic_ios_home, R.drawable.ic_ios_search,
-            R.drawable.ic_ios_person};
-    private static final String[] LABELS = {"Beranda", "Cari", "Profil"};
+    private static final int[] ICONS = {R.drawable.ic_ios_home, R.drawable.ic_ios_person};
+    private static final String[] LABELS = {"Beranda", "Profil"};
 
     private final ImageView[] icons = new ImageView[COUNT];
     private final FrameLayout[] pills = new FrameLayout[COUNT];
@@ -28,12 +27,14 @@ final class BottomNav extends LinearLayout {
 
     BottomNav(Context c, final Listener l) {
         super(c);
-        setOrientation(HORIZONTAL);
-        setGravity(Gravity.CENTER);
-        setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
-        setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.94f), 32));
+        setOrientation(VERTICAL);
+        setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(6));
+        setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.94f), 30));
         setElevation(Ui.dp(8));
 
+        LinearLayout items = new LinearLayout(c);
+        items.setOrientation(HORIZONTAL);
+        items.setGravity(Gravity.CENTER);
         for (int i = 0; i < COUNT; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(c);
@@ -57,9 +58,15 @@ final class BottomNav extends LinearLayout {
                 select(idx);
                 if (l != null) l.onTab(idx);
             });
-            addView(item, new LayoutParams(0, -2, 1f));
+            items.addView(item, new LayoutParams(0, -2, 1f));
         }
+        addView(items, new LayoutParams(-1, -2));
         select(HOME);
+    }
+
+    void setSearchBar(View searchBar) {
+        searchBar.setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.88f), 26));
+        addView(searchBar, 0, new LayoutParams(-1, Ui.dp(52)));
     }
 
     /** Sorot tab aktif tanpa memanggil listener. */
