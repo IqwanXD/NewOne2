@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none';">
+  <title>Delucy</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">d</div>
+      <div class="brand-copy"><strong>Delucy</strong><span>Music for your moments</span></div>
+      <button class="icon-button profile-button" aria-label="Profil">✦</button>
+    </header>
+
+    <section class="view active" id="discover">
+      <div class="welcome">
+        <p class="eyebrow">RUANG DENGARMU</p>
+        <h1>Temukan <span>irama.</span></h1>
+        <p class="intro">Lagu yang menemani setiap suasana.</p>
+      </div>
+      <label class="search glass">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search-input" type="search" placeholder="Cari lagu atau artis" autocomplete="off">
+        <button id="clear-search" class="clear-search" aria-label="Hapus pencarian" hidden>×</button>
+      </label>
+
+      <section class="feature glass" id="feature" role="button" tabindex="0" aria-label="Buka pemutar">
+        <div class="feature-glow"></div>
+        <div class="feature-copy">
+          <span class="eyebrow">SEDANG DIPUTAR</span>
+          <h2 id="feature-title">Biarkan musik mengalir</h2>
+          <p id="feature-artist">Pilih lagu untuk memulai</p>
+          <button id="feature-play" class="play-button" aria-label="Putar">▶</button>
+        </div>
+        <div class="feature-art art-placeholder" id="feature-art" aria-hidden="true"><span>♪</span></div>
+      </section>
+
+      <div class="section-heading">
+        <div><p class="eyebrow" id="list-eyebrow">PILIHAN HARI INI</p><h2 id="list-title">Untukmu</h2></div>
+        <button class="text-button" id="refresh">Muat ulang</button>
+      </div>
+      <div class="source-tabs" id="source-tabs" aria-label="Kategori musik">
+        <button class="source-tab selected" data-source="all">Semua</button>
+        <button class="source-tab" data-source="youtube">YouTube</button>
+        <button class="source-tab" data-source="audius">Audius</button>
+      </div>
+      <div class="song-list" id="song-list" aria-live="polite"></div>
+      <button class="load-more" id="load-more" hidden>Muat lebih banyak</button>
+      <div class="bottom-space"></div>
+    </section>
+
+    <section class="view" id="library">
+      <div class="library-heading">
+        <p class="eyebrow">KOLEKSI PRIBADI</p>
+        <h1>Musikku</h1>
+        <p class="intro">Simpan lagu favoritmu dalam satu tempat.</p>
+      </div>
+      <div class="library-tabs">
+        <button class="library-tab selected" data-library="all">Semua</button>
+        <button class="library-tab" data-library="liked">Disukai <span id="liked-count">0</span></button>
+        <button class="library-tab" data-library="playlists">Playlist</button>
+      </div>
+      <div id="library-content" class="song-list"></div>
+      <div class="bottom-space"></div>
+    </section>
+  </main>
+
+  <nav class="dock glass" aria-label="Navigasi utama">
+    <div class="dock-indicator"></div>
+    <button class="dock-button active" data-view="discover"><span class="dock-icon">⌂</span><span>Jelajahi</span></button>
+    <button class="dock-button" data-view="library"><span class="dock-icon">♫</span><span>Musikku</span></button>
+  </nav>
+
+  <div class="mini-player glass" id="mini-player" hidden>
+    <button class="mini-song" id="mini-open">
+      <span class="mini-art art-placeholder" id="mini-art">♪</span>
+      <span class="mini-meta"><strong id="mini-title">—</strong><small id="mini-artist">—</small></span>
+    </button>
+    <button class="mini-control" id="mini-play" aria-label="Putar atau jeda">▶</button>
+    <button class="mini-control next-control" id="mini-next" aria-label="Lagu berikutnya">»</button>
+    <div class="mini-progress"><i id="mini-progress"></i></div>
+  </div>
+
+  <section class="player-screen" id="player-screen" aria-hidden="true">
+    <div class="player-backdrop"></div>
+    <div class="player-content">
+      <div class="player-top">
+        <button class="icon-button" id="close-player" aria-label="Tutup pemutar">⌄</button>
+        <div><span class="eyebrow">SEDANG DIPUTAR</span><strong>Delucy</strong></div>
+        <button class="icon-button" id="player-more" aria-label="Opsi lainnya">···</button>
+      </div>
+      <div class="album-art art-placeholder" id="player-art"><span>♪</span></div>
+      <div class="track-info">
+        <div><h1 id="player-title">Belum ada lagu</h1><p id="player-artist">Pilih musik dari koleksimu</p></div>
+        <button class="heart-button" id="player-like" aria-label="Sukai lagu">♡</button>
+      </div>
+      <div class="timeline">
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+        <div class="time-row"><span id="elapsed">0:00</span><span id="remaining">-0:00</span></div>
+      </div>
+      <div class="player-controls">
+        <button class="side-control" id="shuffle" aria-label="Acak">⤨</button>
+        <button class="skip-control" id="previous" aria-label="Sebelumnya">|◀</button>
+        <button class="main-play" id="player-play" aria-label="Putar">▶</button>
+        <button class="skip-control" id="next" aria-label="Berikutnya">▶|</button>
+        <button class="side-control" id="repeat" aria-label="Ulangi">⟳</button>
+      </div>
+      <div class="player-footer"><span id="source-label">DELUСY MUSIC</span><button id="show-queue">ANTREAN <span>≡</span></button></div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
