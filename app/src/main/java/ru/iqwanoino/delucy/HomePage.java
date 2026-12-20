@@ -12,6 +12,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Tab Beranda: sapaan, streak, lagu dari riwayat putar, dan musik online populer.
@@ -79,7 +80,8 @@ final class HomePage extends ScrollView {
 
         List<Library.Song> recent = recentSongs(16);
 
-        col.addView(Ui.title(act, greeting(), 28, Theme.ON), Ui.lp(-2, -2, Ui.dp(20), 0, Ui.dp(20), Ui.dp(14)));
+        TextView greeting = Ui.styleText(act, greeting().toUpperCase(Locale.ROOT), 22, Theme.ON, true, 0.04f);
+        col.addView(greeting, Ui.lp(-2, -2, Ui.dp(20), 0, Ui.dp(20), Ui.dp(14)));
         col.addView(streakCard(), Ui.lp(-1, -2, Ui.dp(20), 0, Ui.dp(20), 0));
 
         if (recent.isEmpty()) {
@@ -195,7 +197,7 @@ final class HomePage extends ScrollView {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(Ui.dp(18), Ui.dp(16), Ui.dp(18), Ui.dp(16));
-        card.setBackground(Ui.rect(Theme.SURFACE, 22));
+        Ui.glass(card, 22);
 
         TextView num = Ui.text(act, String.valueOf(days), 30, Theme.PRIMARY, true);
         num.setPadding(0, 0, Ui.dp(14), 0);
@@ -217,7 +219,7 @@ final class HomePage extends ScrollView {
         LinearLayout card = new LinearLayout(act);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(Ui.rect(Theme.SURFACE, 14));
+        Ui.glass(card, 16);
 
         ImageView art = new ImageView(act);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);

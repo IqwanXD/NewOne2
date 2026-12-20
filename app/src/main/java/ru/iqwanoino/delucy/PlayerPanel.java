@@ -124,7 +124,8 @@ final class PlayerPanel extends FrameLayout {
             }
         };
         cardBg = new GradientDrawable();
-        cardBg.setColor(Theme.SURFACE_HIGH);
+        cardBg.setColor(M3.alpha(Theme.SURFACE_HIGH, 0.82f));
+        cardBg.setStroke(Ui.dp(1), M3.alpha(Theme.ON, 0.28f));
         card.setBackground(cardBg);
         card.setClipToOutline(true);
         card.setOutlineProvider(new ViewOutlineProvider() {

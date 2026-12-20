@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.view.Gravity;
 import android.view.View;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
@@ -250,8 +251,10 @@ public class MainActivity extends Activity {
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(Ui.text(this, "Delucy", 22, Theme.ON, true), Ui.lp(-2, -2));
+        TextView appTitle = Ui.styleText(this, "D e l u c y", 20, Theme.ON, true, 0.055f);
+        titles.addView(appTitle, Ui.lp(-2, -2));
         subtitle = Ui.text(this, "Memuat lagu…", 13, Theme.ON_VAR, false);
+        subtitle.setLetterSpacing(0.01f);
         titles.addView(subtitle, Ui.lp(-2, -2));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.leftMargin = Ui.dp(8);
@@ -268,16 +271,17 @@ public class MainActivity extends Activity {
         // Kolom pencarian (nama lagu, artis, album; di tab Storage mencari nama folder)
         searchBox = new LinearLayout(this);
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setBackground(Ui.rect(Theme.SURFACE_HIGH, 26));
+        Ui.glass(searchBox, 26);
         searchBox.setPadding(Ui.dp(16), 0, Ui.dp(6), 0);
         searchBox.addView(Ui.icon(this, R.drawable.ic_search, Theme.PRIMARY), Ui.lp(Ui.dp(22), Ui.dp(22)));
 
         searchEdit = new android.widget.EditText(this);
         searchEdit.setBackground(null);
-        searchEdit.setHint("Cari lagu");
+        searchEdit.setHint("Cari musik");
         searchEdit.setHintTextColor(Theme.ON_VAR);
         searchEdit.setTextColor(Theme.ON);
         searchEdit.setTextSize(15);
+        searchEdit.setLetterSpacing(0.01f);
         searchEdit.setTypeface(Fonts.regular(this));
         searchEdit.setSingleLine(true);
         searchEdit.setPadding(Ui.dp(12), 0, Ui.dp(8), 0);
@@ -411,7 +415,11 @@ public class MainActivity extends Activity {
         applyGridMode();
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Theme.BG);
+        GradientDrawable backdrop = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF17255B, 0xFF080B18, 0xFF17102A});
+        backdrop.setCornerRadii(new float[]{0, 0, 0, 0, 0, 0, 0, 0});
+        root.setBackground(backdrop);
         root.addView(col, new FrameLayout.LayoutParams(-1, -1));
         col.setVisibility(View.GONE);      // Beranda dulu; Cari/Pustaka dibuka lewat nav
 

@@ -104,8 +104,8 @@ final class SongAdapter extends BaseAdapter {
         final Drawable normalBg, selBg;
 
         Holder(Context c, boolean grid, int artPx) {
-            normalBg = Ui.ripple(0, 16);
-            selBg = Ui.ripple(Theme.ROW_SEL, 16);
+            normalBg = Ui.ripple(M3.alpha(Theme.SURFACE_HIGH, 0.72f), 18);
+            selBg = Ui.ripple(M3.alpha(Theme.PRIM_CONT, 0.72f), 18);
 
             art = new ImageView(c);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -113,6 +113,7 @@ final class SongAdapter extends BaseAdapter {
             Ui.round(art, 14);
 
             title = Ui.text(c, "", grid ? 14 : 16, Theme.ON, false);
+            title.setLetterSpacing(grid ? 0.005f : 0.015f);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             sub = Ui.text(c, "", grid ? 12 : 13, Theme.ON_VAR, false);

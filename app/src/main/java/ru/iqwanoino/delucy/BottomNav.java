@@ -2,6 +2,7 @@ package ru.iqwanoino.delucy;
 
 import android.content.Context;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -29,8 +30,7 @@ final class BottomNav extends LinearLayout {
         super(c);
         setOrientation(VERTICAL);
         setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(6));
-        setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.94f), 30));
-        setElevation(Ui.dp(8));
+        Ui.glass(this, 30);
 
         LinearLayout items = new LinearLayout(c);
         items.setOrientation(HORIZONTAL);
@@ -65,7 +65,8 @@ final class BottomNav extends LinearLayout {
     }
 
     void setSearchBar(View searchBar) {
-        searchBar.setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.88f), 26));
+        searchBar.setBackground(Ui.glass(M3.alpha(Theme.SURFACE_HIGH, 0.72f),
+                M3.alpha(Theme.ON, 0.32f), 26));
         addView(searchBar, 0, new LayoutParams(-1, Ui.dp(52)));
     }
 

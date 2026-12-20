@@ -44,8 +44,8 @@ final class Online {
     private static final String TAG = "Online";
     // Pencarian NewPipe di HP sering butuh 10 detik lebih (pemuatan base.js + beberapa permintaan),
     // jadi 9 detik membuang hasil YouTube yang sebenarnya sudah jadi. Hasil tetap tampil bertahap.
-    private static final long GIVE_UP_MS = 20000;
-    private static final ExecutorService POOL = Executors.newCachedThreadPool();
+    private static final long GIVE_UP_MS = 18000;
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Source[] SOURCES = {
             // YouTube Music dan YouTube (InnerTube, NewPipe, Piped)

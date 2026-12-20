@@ -20,7 +20,7 @@ final class SrcYouTube implements Online.Source {
 
     private static final long SEARCH_MS = 9000;
     private static final long RESOLVE_MS = 12000;
-    private static final ExecutorService POOL = Executors.newCachedThreadPool();
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
 
     private static final String[] PIPED = {
             "https://pipedapi.kavin.rocks",

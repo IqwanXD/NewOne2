@@ -53,6 +53,32 @@ final class Ui {
         return g;
     }
 
+    /** Permukaan liquid glass buatan: tint semi-transparan, batas cahaya tipis, tanpa library. */
+    static GradientDrawable glass(int baseColor, int highlightColor, float radiusDp) {
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{M3.alpha(baseColor, 0.82f), M3.alpha(baseColor, 0.58f)});
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(Math.max(1, dp(0.8f)), M3.alpha(highlightColor, 0.42f));
+        return g;
+    }
+
+    static void glass(View v, float radiusDp) {
+        v.setBackground(glass(Theme.SURFACE_HIGH, Theme.ON, radiusDp));
+        v.setClipToOutline(true);
+        round(v, radiusDp);
+        v.setElevation(dp(10));
+        v.setTranslationZ(dp(2));
+    }
+
+    /** Teks bergaya iOS dengan ukuran acak dan spacing halus. */
+    static TextView styleText(Context c, CharSequence s, float sp, int color,
+                              boolean bold, float spacing) {
+        TextView t = text(c, s, sp, color, bold);
+        t.setLetterSpacing(spacing);
+        return t;
+    }
+
     /** Ripple. bg = 0 berarti latar transparan. */
     static RippleDrawable ripple(int bg, float radiusDp) {
         return new RippleDrawable(ColorStateList.valueOf(Theme.RIPPLE),
@@ -79,7 +105,7 @@ final class Ui {
         return t;
     }
 
-    /** Judul: memakai font judul (Syne bila tersedia), selain itu font utama. */
+    /** Judul memakai font utama me.ttf. */
     static TextView title(Context c, CharSequence s, float sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);

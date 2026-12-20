@@ -12,13 +12,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/**
- * Font aplikasi. Urutan: font kustom pilihan pengguna (disalin ke penyimpanan internal),
- * lalu res/font/me.ttf (Android 8.0+), lalu font sistem.
- */
+/** Font aplikasi tunggal: res/font/me.ttf. */
 final class Fonts {
     private static Typeface regular, bold;
-    private static String loadedPath;
 
     private Fonts() { }
 
@@ -33,38 +29,19 @@ final class Fonts {
         return bold;
     }
 
-    /**
-     * Font judul (mis. sapaan dan judul seksi). Memakai res/font/syne.ttf (atau otf) bila file-nya
-     * sudah ditambahkan; jika tidak, memakai font utama. Dicari lewat getIdentifier supaya build
-     * tetap jalan tanpa file itu.
-     */
-    private static Typeface titleTypeface;
-    private static boolean titleLoaded;
-
+    /** Judul tetap memakai me.ttf, konsisten di seluruh UI. */
     static Typeface title(Context c) {
-        if (!titleLoaded) {
-            titleLoaded = true;
-            int id = c.getResources().getIdentifier("syne", "font", c.getPackageName());
-            if (id != 0) {
-                try { titleTypeface = c.getResources().getFont(id); } catch (Exception ignored) { }
-            }
-        }
-        return titleTypeface != null ? titleTypeface : regular(c);
+        return bold(c);
     }
 
     private static void load(Context c) {
-        Prefs.init(c);
-        String path = Prefs.customFont();
-        if (regular != null && path.equals(loadedPath)) return;
-
+        if (regular != null) return;
         Typeface t = null;
-        if (!path.isEmpty()) t = fromFile(new File(path));
-        if (t == null && Build.VERSION.SDK_INT >= 26) {
-            try { t = c.getApplicationContext().getResources().getFont(R.font.me); } catch (Exception ignored) { }
-        }
+        try {
+            t = c.getApplicationContext().getResources().getFont(R.font.me);
+        } catch (Exception ignored) { }
         regular = t != null ? t : Typeface.DEFAULT;
         bold = Typeface.create(regular, Typeface.BOLD);
-        loadedPath = path;
     }
 
     /** null jika file bukan font yang bisa dibaca Android. */

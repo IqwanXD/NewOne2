@@ -3,6 +3,9 @@ package ru.iqwanoino.delucy;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -25,6 +28,15 @@ final class Net {
         try {
             ConnectivityManager cm = (ConnectivityManager) c.getApplicationContext()
                     .getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (Build.VERSION.SDK_INT >= 23) {
+                if (cm == null) return false;
+                Network network = cm.getActiveNetwork();
+                if (network == null) return false;
+                NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+                return caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                        || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                        || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+            }
             NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
             return ni != null && ni.isConnected();
         } catch (Exception e) {

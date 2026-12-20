@@ -50,7 +50,7 @@ public final class M3 {
         if (dark) background = Color.BLACK;               // latar hitam pekat (AMOLED)
         inverseSurface = onSurface;
         inverseOnSurface = background;
-        paletteKey = dark + "|" + dynamic + "|" + seed + "|" + Prefs.customFont();
+        paletteKey = dark + "|" + dynamic + "|" + seed;
         inited = true;
     }
 

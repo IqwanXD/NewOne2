@@ -378,18 +378,15 @@ public class SettingsActivity extends Activity {
         return card;
     }
 
-    /** Baris "Font kustom": ketuk untuk memilih file font (TTF, OTF, atau jenis lain). */
+    /** Font aplikasi dikunci ke me.ttf supaya tampilan konsisten. */
     private LinearLayout fontRow() {
         final LinearLayout row = baseRow();
-        boolean custom = !Prefs.customFont().isEmpty();
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(M3.text(this, "Font kustom", 16, M3.onSurface, false));
-        String name = Prefs.customFontName();
-        texts.addView(M3.text(this, custom ? (name.isEmpty() ? "Font kustom" : name) : "Bawaan (Google Sans)",
-                13, M3.onSurfaceVariant, false));
+        texts.addView(M3.text(this, "Font tampilan", 16, M3.onSurface, false));
+        texts.addView(M3.text(this, "me.ttf", 13, M3.onSurfaceVariant, false));
         row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.setOnClickListener(v -> fontSheet());
+        row.setClickable(false);
         return row;
     }
 
