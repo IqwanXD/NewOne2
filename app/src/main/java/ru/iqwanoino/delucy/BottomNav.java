@@ -7,22 +7,23 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Bottom nav mengambang gaya pill: empat tab. Tab aktif memakai pil tonal (PRIM_CONT). */
+/** Bottom nav mengambang gaya iOS: tiga tab (Beranda, Cari, Profil). Tab aktif memakai pil tonal. */
 final class BottomNav extends LinearLayout {
 
     interface Listener {
         void onTab(int index);
     }
 
-    static final int HOME = 0, SEARCH = 1, LIBRARY = 2, YOU = 3;
+    static final int HOME = 0, SEARCH = 1, YOU = 2;
+    static final int COUNT = 3;
 
-    private static final int[] ICONS = {R.drawable.ic_home, R.drawable.ic_search,
-            R.drawable.ic_library, R.drawable.ic_person};
-    private static final String[] LABELS = {"Beranda", "Cari", "Pustaka", "Kamu"};
+    private static final int[] ICONS = {R.drawable.ic_ios_home, R.drawable.ic_ios_search,
+            R.drawable.ic_ios_person};
+    private static final String[] LABELS = {"Beranda", "Cari", "Profil"};
 
-    private final ImageView[] icons = new ImageView[4];
-    private final FrameLayout[] pills = new FrameLayout[4];
-    private final TextView[] labels = new TextView[4];
+    private final ImageView[] icons = new ImageView[COUNT];
+    private final FrameLayout[] pills = new FrameLayout[COUNT];
+    private final TextView[] labels = new TextView[COUNT];
     private int selected = -1;
 
     BottomNav(Context c, final Listener l) {
@@ -33,7 +34,7 @@ final class BottomNav extends LinearLayout {
         setBackground(Ui.rect(M3.alpha(Theme.SURFACE_HIGH, 0.94f), 32));
         setElevation(Ui.dp(8));
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < COUNT; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(c);
             item.setOrientation(VERTICAL);
@@ -64,7 +65,7 @@ final class BottomNav extends LinearLayout {
     /** Sorot tab aktif tanpa memanggil listener. */
     void select(int idx) {
         selected = idx;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < COUNT; i++) {
             boolean on = i == idx;
             pills[i].setBackground(on ? Ui.rect(Theme.PRIM_CONT, 16) : null);
             icons[i].setImageDrawable(Ui.tinted(getContext(), ICONS[i], on ? Theme.PRIMARY : Theme.ON_VAR));

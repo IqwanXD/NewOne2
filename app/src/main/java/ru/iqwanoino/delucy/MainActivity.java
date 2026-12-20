@@ -47,9 +47,8 @@ public class MainActivity extends Activity {
     private static final String URL_GITHUB = "https://github.com/IqwanXD/";
     private static final String URL_TELEGRAM = "https://t.me/IqwanoINO/";
 
-    private PushDrawerLayout drawerLayout;
     private SimpleSwipeRefreshLayout swipe;
-    private LinearLayout drawer, topBar, pillRow, recentRow;
+    private LinearLayout topBar, pillRow, recentRow;
     private HorizontalScrollView pillScroll, recentScroll;
     private TextView subtitle, emptyText, recentLabel;
     private ImageView gridBtn, tuneBtn;
@@ -224,8 +223,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (drawerLayout.isOpen()) drawerLayout.close();
-        else if (openSheet != null) openSheet.dismiss();
+        if (openSheet != null) openSheet.dismiss();
         else if (panel.backStep()) { /* turun satu tingkat pemutar */ }
         else if (tab != BottomNav.HOME) showTab(BottomNav.HOME);
         else super.onBackPressed();
@@ -257,12 +255,10 @@ public class MainActivity extends Activity {
         // Top bar: menu, judul, toggle grid/list
         topBar = new LinearLayout(this);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.addView(Ui.iconButton(this, R.drawable.ic_menu, Theme.PRIMARY, 48, () -> drawerLayout.toggle()),
-                Ui.lp(Ui.dp(48), Ui.dp(48)));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(Ui.text(this, "Music", 22, Theme.ON, true), Ui.lp(-2, -2));
+        titles.addView(Ui.text(this, "Delucy", 22, Theme.ON, true), Ui.lp(-2, -2));
         subtitle = Ui.text(this, "Memuat lagu…", 13, Theme.ON_VAR, false);
         titles.addView(subtitle, Ui.lp(-2, -2));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -431,7 +427,7 @@ public class MainActivity extends Activity {
         });
         root.addView(home, new FrameLayout.LayoutParams(-1, -1));
 
-        // Tab Kamu: menu (Playlist, Pengaturan, dll) memakai item drawer yang sama
+        // Tab Profil: Playlist, Pengaturan, Ekualiser, Informasi
         you = new android.widget.ScrollView(this);
         you.setVerticalScrollBarEnabled(false);
         LinearLayout youCol = new LinearLayout(this);
@@ -454,17 +450,12 @@ public class MainActivity extends Activity {
         panel.setNav(nav);
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
 
-        drawer = new LinearLayout(this);
-        buildDrawer(drawer);
-
-        drawerLayout = new PushDrawerLayout(this, (int) (getResources().getDisplayMetrics().widthPixels * 0.80f));
-        drawerLayout.setViews(root, drawer);
-        drawerLayout.setOnApplyWindowInsetsListener((v, ins) -> {
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
             Ui.readInsets(ins);
             applyInsets();
             return ins;
         });
-        setContentView(drawerLayout);
+        setContentView(root);
         applyInsets();
         refreshUi();
     }
@@ -488,20 +479,18 @@ public class MainActivity extends Activity {
     private void showTab(int t) {
         tab = t;
         if (nav != null) nav.select(t);
-        boolean browse = t == BottomNav.SEARCH || t == BottomNav.LIBRARY;
+        boolean browse = t == BottomNav.SEARCH;
         col.setVisibility(browse ? View.VISIBLE : View.GONE);
         home.setVisibility(t == BottomNav.HOME ? View.VISIBLE : View.GONE);
         you.setVisibility(t == BottomNav.YOU ? View.VISIBLE : View.GONE);
         if (t == BottomNav.HOME) home.refresh();
         if (t == BottomNav.SEARCH && !onlineMode) selectFolder(ONLINE);
-        if (t == BottomNav.LIBRARY && onlineMode) selectFolder(ALL);
     }
 
     /** Padding yang bergantung pada inset sistem. */
     private void applyInsets() {
         int t = Ui.insetTop, b = Ui.insetBottom;
         topBar.setPadding(Ui.dp(8), t + Ui.dp(8), Ui.dp(12), Ui.dp(8));
-        drawer.setPadding(Ui.dp(24), t + Ui.dp(24), Ui.dp(24), b + Ui.dp(24));
         int pad = b + Ui.dp(PlayerPanel.MINI_DP) + Ui.dp(96);      // mini player + bottom nav
         list.setPadding(Ui.dp(8), 0, Ui.dp(8), pad);
         folderList.setPadding(Ui.dp(12), 0, Ui.dp(12), pad);
@@ -551,8 +540,8 @@ public class MainActivity extends Activity {
         d.setBackgroundColor(Theme.BG);
         d.setClickable(true);
 
-        d.addView(Ui.text(this, "Music", 34, Theme.PRIMARY, true), Ui.lp(-2, -2));
-        d.addView(Ui.text(this, "Musik lokal dan online", 14, Theme.ON_VAR, false),
+        d.addView(Ui.text(this, "Delucy", 34, Theme.PRIMARY, true), Ui.lp(-2, -2));
+        d.addView(Ui.text(this, "Musik online", 14, Theme.ON_VAR, false),
                 Ui.lp(-2, -2, 0, 0, 0, Ui.dp(20)));
 
         d.addView(drawerItem(R.drawable.ic_queue_music, "Playlist",
@@ -584,7 +573,6 @@ public class MainActivity extends Activity {
         tl.leftMargin = Ui.dp(20);
         row.addView(Ui.text(this, label, 16, Theme.ON, false), tl);
         row.setOnClickListener(v -> {
-            drawerLayout.close();
             action.run();
         });
         return row;
